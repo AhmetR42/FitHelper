@@ -30,6 +30,7 @@ This is version 2 of [FitHelper](https://github.com/AhmetR42/Fithelper-App), whi
 - **English and Dutch** with an animated toggle. The choice is remembered.
 - **Validation** on the server. When a form is rejected, the dashboard highlights the fields the API complained about.
 - **Example data** with one click, so you can try the dashboard right away.
+- **Private workspaces**: every browser gets its own data through a random HttpOnly cookie (only its hash is stored), so visitors of the public demo never see or change each other's workouts. Strict security headers and Content Security Policy on every page.
 
 | Exercise library | Exercise details |
 | --- | --- |
@@ -90,7 +91,7 @@ The interactive API documentation is at http://localhost:8000/docs.
 | `PUT` | `/api/exercises/{slug}/favorite` | Mark or unmark a favourite |
 | `GET` | `/api/stats/summary` | Everything the overview page shows |
 | `GET` | `/api/stats/exercise/{name}` | Best estimated 1RM per day for one exercise |
-| `POST` | `/api/demo` | Replace all data with example data |
+| `POST` | `/api/demo` | Replace your own data with example data |
 
 Example:
 
@@ -127,6 +128,7 @@ app/
   schemas.py       request and response models
   library.py       the exercise library, copied into the database on startup
   routers/         profile, workouts, weights, stats, exercises
+  workspace.py     private workspace per browser (cookie)
   seed.py          example data
   import_v1.py     import from the console app
 static/            dashboard: HTML, CSS and JavaScript modules

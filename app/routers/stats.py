@@ -4,7 +4,7 @@ from fastapi import APIRouter
 from sqlmodel import Session, col, select
 
 from .. import fitness
-from ..dependencies import SessionDep, TodayDep
+from ..dependencies import OwnerDep, SessionDep, TodayDep
 from ..models import Exercise, Profile, WeightEntry, Workout
 from ..schemas import Body, Summary
 
@@ -46,13 +46,14 @@ def body_stats(profile: Profile | None, weights: list[WeightEntry], today: date)
 
 
 @router.get("/summary", response_model=Summary)
-def summary(session: SessionDep, today: TodayDep):
-    workouts = session.exec(select(Workout)).all()
-    weights = session.exec(select(WeightEntry).order_by(col(WeightEntry.date))).all()
+def summary(session: SessionDep, today: TodayDep, owner: OwnerDep):
+    workouts = session.exec(select(Workout).where(Workout.owner == owner)).all()
+    weights = session.exec(select(WeightEntry).where(WeightEntry.owner == owner).order_by(col(WeightEntry.date))).all()
+    profile = session.exec(select(Profile).where(Profile.owner == owner)).first()
     this_week = [w for w in workouts if fitness.week_start(w.date) == fitness.week_start(today)]
 
     return Summary(
-        body=body_stats(session.get(Profile, 1), weights, today),
+        body=body_stats(profile, weights, today),
         workouts_this_week=len({w.date for w in this_week}),
         volume_this_week=round(sum(fitness.volume(w.sets, w.reps, w.weight_kg) for w in this_week), 1),
         streak_weeks=fitness.training_streak({w.date for w in workouts}, today),
@@ -75,7 +76,8 @@ def muscle_sets(session: Session, workouts: list[Workout]) -> dict[str, int]:
 
 
 @router.get("/exercise/{name}")
-def exercise(name: str, session: SessionDep):
+def exercise(name: str, session: SessionDep, owner: OwnerDep):
     """Progress of one exercise: best estimated one-rep max per day."""
-    workouts = session.exec(select(Workout).where(col(Workout.exercise).ilike(name.strip()))).all()
+    query = select(Workout).where(Workout.owner == owner, col(Workout.exercise).ilike(name.strip()))
+    workouts = session.exec(query).all()
     return fitness.exercise_history(workouts, workouts[0].exercise) if workouts else []

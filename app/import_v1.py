@@ -12,7 +12,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from sqlmodel import Session
+from sqlmodel import Session, col, delete
 
 from .database import create_tables, engine
 from .models import Profile, Sex, WeightEntry, Workout
@@ -32,8 +32,10 @@ def import_folder(session: Session, folder: Path) -> dict:
     user = read(folder, "user.json")
     if user:
         # The old app did not ask for sex; it can be changed in the dashboard.
-        session.merge(
-            Profile(id=1, name=user["naam"], age=int(user["leeftijd"]), sex=Sex.male, height_cm=float(user["lengte"]))
+        # Imported rows have no owner yet; the first browser that opens the app claims them.
+        session.exec(delete(Profile).where(col(Profile.owner) == ""))
+        session.add(
+            Profile(name=user["naam"], age=int(user["leeftijd"]), sex=Sex.male, height_cm=float(user["lengte"]))
         )
         counts["profile"] = 1
 

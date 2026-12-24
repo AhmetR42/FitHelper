@@ -7,7 +7,7 @@ removed first, so only use this on a demo database.
 import random
 from datetime import date, timedelta
 
-from sqlmodel import Session, delete
+from sqlmodel import Session, col, delete
 
 from .database import create_tables, engine
 from .models import Activity, Goal, Profile, Sex, WeightEntry, Workout
@@ -35,14 +35,17 @@ PLAN = {
 }
 
 
-def seed(session: Session, today: date | None = None, weeks: int = 8) -> None:
+def seed(session: Session, today: date | None = None, weeks: int = 8, owner: str = "") -> None:
+    """Replace the data of one workspace (`owner`) with example data."""
     today = today or date.today()
     rng = random.Random(42)
     for model in (Workout, WeightEntry, Profile):
-        session.exec(delete(model))
+        session.exec(delete(model).where(col(model.owner) == owner))
 
     session.add(
-        Profile(id=1, name="Sam", age=24, sex=Sex.male, height_cm=181, activity=Activity.moderate, goal=Goal.lose)
+        Profile(
+            owner=owner, name="Sam", age=24, sex=Sex.male, height_cm=181, activity=Activity.moderate, goal=Goal.lose
+        )
     )
 
     monday = today - timedelta(days=today.weekday()) - timedelta(weeks=weeks - 1)
@@ -52,12 +55,14 @@ def seed(session: Session, today: date | None = None, weeks: int = 8) -> None:
             if day > today or rng.random() < 0.1:
                 continue  # a missed session now and then looks more real
             for name, start, step, reps in exercises:
-                session.add(Workout(date=day, exercise=name, sets=4, reps=reps, weight_kg=start + step * week))
+                session.add(
+                    Workout(owner=owner, date=day, exercise=name, sets=4, reps=reps, weight_kg=start + step * week)
+                )
 
     weight = 86.4
     day = monday
     while day <= today:
-        session.add(WeightEntry(date=day, weight_kg=round(weight, 1)))
+        session.add(WeightEntry(owner=owner, date=day, weight_kg=round(weight, 1)))
         weight -= rng.uniform(0.05, 0.35)
         day += timedelta(days=3)
 

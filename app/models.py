@@ -1,4 +1,5 @@
 from datetime import date as Date
+from datetime import datetime
 from enum import StrEnum
 
 from sqlmodel import Field, SQLModel
@@ -59,8 +60,9 @@ class ProfileBase(SQLModel):
 
 
 class Profile(ProfileBase, table=True):
-    # There is one profile per installation, always with id 1.
+    # One profile per workspace (see app/workspace.py).
     id: int | None = Field(default=None, primary_key=True)
+    owner: str = Field(default="", index=True, max_length=64)
 
 
 class WorkoutBase(SQLModel):
@@ -74,6 +76,7 @@ class WorkoutBase(SQLModel):
 
 class Workout(WorkoutBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    owner: str = Field(default="", index=True, max_length=64)
 
 
 class WeightEntryBase(SQLModel):
@@ -83,6 +86,7 @@ class WeightEntryBase(SQLModel):
 
 class WeightEntry(WeightEntryBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    owner: str = Field(default="", index=True, max_length=64)
 
 
 class Exercise(SQLModel, table=True):
@@ -102,4 +106,19 @@ class Exercise(SQLModel, table=True):
     steps_nl: str
     tip_en: str
     tip_nl: str
-    favorite: bool = False
+    favorite: bool = False  # no longer used: favourites are per workspace (Favorite)
+
+
+class Favorite(SQLModel, table=True):
+    """An exercise a workspace marked as favourite."""
+
+    owner: str = Field(primary_key=True, max_length=64)
+    slug: str = Field(primary_key=True, max_length=60)
+
+
+class Workspace(SQLModel, table=True):
+    """One visitor's private space. The id is the SHA-256 hash of their cookie token."""
+
+    id: str = Field(primary_key=True, max_length=64)
+    created_at: datetime
+    last_seen: datetime

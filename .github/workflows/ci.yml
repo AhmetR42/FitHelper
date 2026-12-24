@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,6 +17,8 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements-dev.txt
+      - name: Check dependencies for known vulnerabilities
+        run: pip install pip-audit && pip-audit -r requirements.txt
       - name: Lint
         run: |
           ruff check .
@@ -33,5 +38,6 @@ jobs:
           docker run -d --name fithelper -p 8000:8000 fithelper
           for i in $(seq 1 20); do curl -fs http://localhost:8000/api/health && break; sleep 1; done
           curl -fs http://localhost:8000/ | grep -q FitHelper
-          curl -fs -X POST http://localhost:8000/api/demo
-          curl -fs http://localhost:8000/api/stats/summary | grep -q personal_records
+          curl -fs -c jar -b jar -X POST http://localhost:8000/api/demo
+          curl -fs -c jar -b jar http://localhost:8000/api/stats/summary | grep -q '"total_workouts":[1-9]'
+          curl -fsI http://localhost:8000/api/health | grep -qi content-security-policy

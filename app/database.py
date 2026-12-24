@@ -13,7 +13,10 @@ engine = create_engine(DATABASE_URL, connect_args=connect_args)
 
 
 def create_tables() -> None:
+    from .workspace import ensure_tables_have_owner
+
     SQLModel.metadata.create_all(engine)
+    ensure_tables_have_owner()
 
 
 def get_session():
